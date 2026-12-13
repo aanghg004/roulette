@@ -144,6 +144,90 @@ small {
 ::selection {
     background: #70B5D7;
     color: #254B60;
+}/* CALENDARIO Y TEMPORIZADOR */
+
+.duraciones {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.duraciones button {
+    background: #FFFFFF;
+    color: #325D70;
+    border: 1px solid #B19A79;
+}
+
+.duraciones button.activo {
+    background: #325D70;
+    color: #FFFFFF;
+}
+
+.calendario {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    text-align: center;
+}
+
+.dia {
+    background: #FFFFFF;
+    border-radius: 8px;
+    padding: 10px 2px;
+    min-height: 55px;
+    font-size: 14px;
+}
+
+.dia small {
+    display: block;
+    font-size: 10px;
+    color: inherit;
+}
+
+.dia.estudiado {
+    background: #9BC9DE;
+    color: #254B60;
+}
+
+.dia.intermedio {
+    background: #70B5D7;
+    color: #17394A;
+}
+
+.dia.intenso {
+    background: #325D70;
+    color: #FFFFFF;
+}
+
+.dia.hoy {
+    outline: 2px solid #503B30;
+}
+
+.cabecera-calendario {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.rachas {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    text-align: center;
+}
+
+.tarjeta-racha {
+    background: #FFFFFF;
+    padding: 18px 8px;
+    border-radius: 12px;
+    color: #325D70;
+}
+
+.tarjeta-racha strong {
+    display: block;
+    font-size: 28px;
 }</style><h1>MedRoulette</h1><p>Un día. Un tema. 30 minutos de medicina.</p><section><h2>Tu progreso</h2><p id="stats"></p><select id="cat"></select><label><input type="checkbox" id="repeat"> Incluir estudiados</label><div id="wheel"><span>✚</span></div><button id="spin">Sortear tema</button><p id="result">¿Qué estudiarás hoy?</p><div id="clock">30:00</div><button id="start">Iniciar / pausar</button> <button id="reset">Reiniciar tiempo</button><p>Apuntes del tema seleccionado</p><textarea id="notes" rows="5" placeholder="Definición, diagnóstico, tratamiento, preguntas..."></textarea><button id="finish">Marcar como estudiado</button></section><section><h2>Biblioteca</h2><input id="search" placeholder="Buscar tema"><div id="list"></div><h3>Agregar tema</h3><input id="name" placeholder="Nombre"><input id="specialty" placeholder="Especialidad"><button id="add">Agregar</button></section><section><h2>Historial</h2><ul id="history"></ul><button id="export">Exportar copia de seguridad</button><label> Restaurar copia <input type="file" id="import" accept=".json"></label></section><p><small>Datos guardados en este navegador. No introduzcas datos identificables de pacientes.</small></p><script>
 const seed={"Infectología viral":"Dengue,Influenza,VIH,Hepatitis A,Hepatitis B,Hepatitis C,Varicela,Sarampión,Rubéola,Chikungunya,Zika,Rabia,Herpes simple", "Infectología bacteriana":"Tuberculosis,Sífilis,Leptospirosis,Tétanos,Difteria,Tos ferina,Salmonelosis,Shigelosis,Cólera,Meningitis bacteriana,Endocarditis infecciosa", "Parasitología y micología":"Malaria,Chagas,Leishmaniasis,Giardiasis,Amebiasis,Ascariasis,Candidiasis,Criptococosis",Cardiología:"Hipertensión arterial,Insuficiencia cardíaca,Infarto agudo de miocardio,Fibrilación auricular,Pericarditis,Estenosis aórtica",Neumología:"Asma,EPOC,Neumonía adquirida en la comunidad,Tromboembolia pulmonar,Derrame pleural,Neumotórax",Gastroenterología:"Gastritis,Úlcera péptica,Pancreatitis aguda,Cirrosis,Hemorragia digestiva,Colecistitis",Nefrología:"Lesión renal aguda,Enfermedad renal crónica,Síndrome nefrótico,Síndrome nefrítico,Infección urinaria",Endocrinología:"Diabetes tipo 1,Diabetes tipo 2,Hipotiroidismo,Hipertiroidismo,Insuficiencia suprarrenal",Neurología:"Accidente cerebrovascular,Epilepsia,Migraña,Parkinson,Guillain-Barré",Hematología:"Anemia ferropénica,Anemia megaloblástica,Trombocitopenia,Leucemia",Pediatría:"Bronquiolitis,Diarrea aguda,Desnutrición infantil,Crup,Otitis media,Convulsión febril",Neonatología:"Sepsis neonatal,Ictericia neonatal,Neumonía neonatal,Reanimación neonatal,Silverman-Andersen",Obstetricia:"Preeclampsia,Eclampsia,Hemorragia posparto,Placenta previa,Desprendimiento placentario,Trabajo de parto,Diabetes gestacional",Ginecología:"Embarazo ectópico,Endometriosis,Síndrome de ovario poliquístico,Anticoncepción,Enfermedad inflamatoria pélvica",Urgencias:"Shock séptico,Anafilaxia,Cetoacidosis diabética,Estado epiléptico,Shock hipovolémico",Cirugía:"Apendicitis,Obstrucción intestinal,Hernias,Abdomen agudo",Farmacología:"Penicilinas,Cefalosporinas,Macrólidos,Insulinas,Betabloqueantes,Anticoagulantes",Anatomía:"Plexo braquial,Circulación coronaria,Polígono de Willis,Irrigación renal",Procedimientos:"Punción lumbar,Sutura,Venopunción,Gasometría arterial",Laboratorio:"Hemograma,Electrolitos,Perfil hepático,Interpretación de ECG"};const initial=Object.entries(seed).flatMap(([c,v])=>v.split(',').map(n=>({id:c+'|'+n,c,n,done:false,note:''})));const $=id=>document.getElementById(id);let data;try{data=JSON.parse(localStorage.getItem('medroulette1'))||{topics:initial,history:[],selected:null}}catch{data={topics:initial,history:[],selected:null}}let angle=0,remaining=1800,timer=null,deadline=0;function save(){try{localStorage.setItem('medroulette1',JSON.stringify(data))}catch{alert('No se pudo guardar. Exporta una copia.')}}function current(){return data.topics.find(t=>t.id===data.selected)}function select(t){data.selected=t.id;save();render()}function render(){let old=$('cat').value;$('cat').replaceChildren(...['Todas',...new Set(data.topics.map(t=>t.c))].map(c=>new Option(c,c)));if([...$('cat').options].some(o=>o.value===old))$('cat').value=old;let t=current();$('result').textContent=t?t.n:'¿Qué estudiarás hoy?';$('notes').value=t?t.note:'';$('notes').disabled=!t;$('finish').disabled=!t||t.done;$('stats').textContent=`${data.topics.filter(t=>t.done).length} / ${data.topics.length} temas estudiados`;library();$('history').replaceChildren(...data.history.slice().reverse().map(h=>{let li=document.createElement('li');li.textContent=h.date+' — '+h.name;return li}))}function library(){let q=$('search').value.toLowerCase(),c=$('cat').value;$('list').replaceChildren(...data.topics.filter(t=>(c==='Todas'||t.c===c)&&(t.n+' '+t.c).toLowerCase().includes(q)).map(t=>{let b=document.createElement('button');b.textContent=(t.done?'✓ ':'')+t.n;b.onclick=()=>select(t);return b}))}$('cat').onchange=library;$('search').oninput=library;$('spin').onclick=()=>{let a=data.topics.filter(t=>($('cat').value==='Todas'||t.c===$('cat').value)&&($('repeat').checked||!t.done));if(!a.length)return alert('No hay temas pendientes en esta categoría');$('spin').disabled = true;
 $('result').textContent = 'Seleccionando tema...';
@@ -156,4 +240,347 @@ $('wheel').style.transform =
 setTimeout(() => {
     select(elegido);
     $('spin').disabled = false;
-}, 5000)};$('notes').oninput=()=>{if(current()){current().note=$('notes').value;save()}};$('finish').onclick=()=>{let t=current();if(!t||t.done)return;t.done=true;data.history.push({date:new Date().toLocaleDateString(),name:t.n});save();render()};$('add').onclick=()=>{let n=$('name').value.trim(),c=$('specialty').value.trim();if(!n||!c)return alert('Completa ambos campos');data.topics.push({id:Date.now().toString(),n,c,done:false,note:''});save();$('name').value='';render()};function tick(){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));display();if(!remaining){clearInterval(timer);timer=null;alert('¡Terminaste los 30 minutos!')}}function display(){$('clock').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')}$('start').onclick=()=>{if(timer){tick();clearInterval(timer);timer=null}else if(remaining){deadline=Date.now()+remaining*1000;timer=setInterval(tick,250)}};$('reset').onclick=()=>{clearInterval(timer);timer=null;remaining=1800;display()};$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='medroulette-backup.json';a.click();URL.revokeObjectURL(a.href)};$('import').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.topics)||!Array.isArray(d.history)||!d.topics.every(t=>typeof t.n==='string'&&typeof t.c==='string'&&typeof t.id==='string'))throw Error();if(confirm('¿Reemplazar tus datos actuales por esta copia?')){data=d;save();render()}}catch{alert('Copia inválida')}};render();</script></html>
+}, 5000)};$('notes').oninput=()=>{if(current()){current().note=$('notes').value;save()}};$('finish').onclick=()=>{let t=current();if(!t||t.done)return;t.done=true;data.history.push({date:new Date().toLocaleDateString(),name:t.n});save();render()};$('add').onclick=()=>{let n=$('name').value.trim(),c=$('specialty').value.trim();if(!n||!c)return alert('Completa ambos campos');data.topics.push({id:Date.now().toString(),n,c,done:false,note:''});save();$('name').value='';render()};/* SISTEMA DE SONIDOS */
+
+let audioCtx;
+
+function prepararAudio() {
+    if (!audioCtx) {
+        audioCtx = new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+    }
+    audioCtx.resume();
+}
+
+document.addEventListener(
+    'click', prepararAudio, {once: true}
+);
+
+function alarma() {
+    prepararAudio();
+
+    [523, 659, 784, 1046].forEach((frecuencia, i) => {
+        const sonido = audioCtx.createOscillator();
+        const volumen = audioCtx.createGain();
+        const tiempo = audioCtx.currentTime + i * 0.45;
+
+        sonido.type = 'sine';
+        sonido.frequency.value = frecuencia;
+
+        volumen.gain.setValueAtTime(0.001, tiempo);
+        volumen.gain.exponentialRampToValueAtTime(
+            0.2, tiempo + 0.02
+        );
+        volumen.gain.exponentialRampToValueAtTime(
+            0.001, tiempo + 0.4
+        );
+
+        sonido.connect(volumen);
+        volumen.connect(audioCtx.destination);
+
+        sonido.start(tiempo);
+        sonido.stop(tiempo + 0.45);
+    });
+}function tick(){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));display();if(!remaining){clearInterval(timer);timer=null;alarma();
+setTimeout(() => {
+    alert('¡Terminaste los 30 minutos!');
+}, 2000)}}function display(){$('clock').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')}$('start').onclick=()=>{if(timer){tick();clearInterval(timer);timer=null}else if(remaining){deadline=Date.now()+remaining*1000;timer=setInterval(tick,250)}};$('reset').onclick=()=>{clearInterval(timer);timer=null;remaining=1800;display()};$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='medroulette-backup.json';a.click();URL.revokeObjectURL(a.href)};$('import').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.topics)||!Array.isArray(d.history)||!d.topics.every(t=>typeof t.n==='string'&&typeof t.c==='string'&&typeof t.id==='string'))throw Error();if(confirm('¿Reemplazar tus datos actuales por esta copia?')){data=d;save();render()}}catch{alert('Copia inválida')}};render();
+/* SISTEMA DE ESTUDIO Y CALENDARIO */
+
+let duracionEstudio = 30;
+let mesVisible = new Date();
+
+function fechaLocal(fecha = new Date()) {
+    return fecha.getFullYear() + '-' +
+        String(fecha.getMonth() + 1).padStart(2, '0') + '-' +
+        String(fecha.getDate()).padStart(2, '0');
+}
+
+function sesionesEstudio() {
+    if (!data.sesiones ||
+        typeof data.sesiones !== 'object') {
+        data.sesiones = {};
+    }
+    return data.sesiones;
+}
+
+/* SELECTOR DE DURACION */
+
+const selectorTiempo = document.createElement('div');
+selectorTiempo.className = 'duraciones';
+
+selectorTiempo.innerHTML = `
+    <button data-min="30" class="activo">30 min</button>
+    <button data-min="45">45 min</button>
+    <button data-min="60">60 min</button>
+`;
+
+$('clock').before(selectorTiempo);
+
+selectorTiempo.querySelectorAll('button').forEach(boton => {
+    boton.onclick = () => {
+        if (timer) {
+            alert('Pausa o reinicia la sesión primero.');
+            return;
+        }
+
+        duracionEstudio = Number(boton.dataset.min);
+        remaining = duracionEstudio * 60;
+
+        selectorTiempo.querySelectorAll('button')
+            .forEach(b => b.classList.remove('activo'));
+
+        boton.classList.add('activo');
+        display();
+    };
+});
+
+/* REINICIAR TEMPORIZADOR */
+
+$('reset').onclick = () => {
+    clearInterval(timer);
+    timer = null;
+    remaining = duracionEstudio * 60;
+    display();
+};
+
+/* REGISTRAR SESION COMPLETADA */
+
+tick = function() {
+    remaining = Math.max(
+        0,
+        Math.ceil((deadline - Date.now()) / 1000)
+    );
+
+    display();
+
+    if (!remaining && timer !== null) {
+        clearInterval(timer);
+        timer = null;
+
+        const hoy = fechaLocal();
+        const sesiones = sesionesEstudio();
+
+        sesiones[hoy] =
+            (sesiones[hoy] || 0) + duracionEstudio;
+
+        save();
+        actualizarCalendario();
+
+        if (typeof alarma === 'function') {
+            alarma();
+        }
+
+        setTimeout(() => {
+            alert(
+                '¡Completaste ' +
+                duracionEstudio +
+                ' minutos de estudio!'
+            );
+        }, 2000);
+    }
+};
+
+/* CREAR CALENDARIO */
+
+const panelCalendario = document.createElement('section');
+
+panelCalendario.innerHTML = `
+    <h2>Study calendar</h2>
+
+    <div class="rachas">
+        <div class="tarjeta-racha">
+            <strong id="rachaActual">0</strong>
+            Días consecutivos
+        </div>
+
+        <div class="tarjeta-racha">
+            <strong id="mejorRacha">0</strong>
+            Mejor racha
+        </div>
+
+        <div class="tarjeta-racha">
+            <strong id="horasTotales">0 h</strong>
+            Tiempo estudiado
+        </div>
+
+        <div class="tarjeta-racha">
+            <strong id="diasActivos">0</strong>
+            Días activos
+        </div>
+    </div>
+
+    <div class="cabecera-calendario">
+        <button id="mesAnterior">❮</button>
+        <h3 id="nombreMes"></h3>
+        <button id="mesSiguiente">❯</button>
+    </div>
+
+    <div id="cuadriculaCalendario"
+         class="calendario"></div>
+
+    <p><small>
+        Azul claro: 30 min ·
+        Azul cielo: 45 min ·
+        Azul oscuro: 60 min o más
+    </small></p>
+`;
+
+$('history').closest('section').before(panelCalendario);
+
+/* CALCULAR RACHAS */
+
+function actualizarRachas() {
+    const sesiones = sesionesEstudio();
+
+    const fechas = Object.keys(sesiones)
+        .filter(f => sesiones[f] >= 30)
+        .sort();
+
+    let racha = 0;
+    let mejor = 0;
+    let consecutivos = 0;
+    let anterior = null;
+
+    fechas.forEach(f => {
+        const actual = new Date(f + 'T12:00:00');
+
+        if (anterior) {
+            const siguiente = new Date(anterior);
+            siguiente.setDate(siguiente.getDate() + 1);
+
+            consecutivos =
+                fechaLocal(siguiente) === f
+                ? consecutivos + 1 : 1;
+        } else {
+            consecutivos = 1;
+        }
+
+        mejor = Math.max(mejor, consecutivos);
+        anterior = actual;
+    });
+
+    const dia = new Date();
+
+    if ((sesiones[fechaLocal(dia)] || 0) < 30) {
+        dia.setDate(dia.getDate() - 1);
+    }
+
+    while ((sesiones[fechaLocal(dia)] || 0) >= 30) {
+        racha++;
+        dia.setDate(dia.getDate() - 1);
+    }
+
+    const total = Object.values(sesiones)
+        .reduce((a, b) => a + b, 0);
+
+    $('rachaActual').textContent = racha;
+    $('mejorRacha').textContent = mejor;
+    $('horasTotales').textContent =
+        Math.floor(total / 60) + ' h ' +
+        (total % 60) + ' min';
+
+    $('diasActivos').textContent = fechas.length;
+}
+
+/* MOSTRAR CALENDARIO */
+
+function actualizarCalendario() {
+    const año = mesVisible.getFullYear();
+    const mes = mesVisible.getMonth();
+    const sesiones = sesionesEstudio();
+
+    $('nombreMes').textContent =
+        mesVisible.toLocaleDateString('es', {
+            month: 'long',
+            year: 'numeric'
+        });
+
+    const cuadricula = $('cuadriculaCalendario');
+    cuadricula.innerHTML = '';
+
+    ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+        .forEach(d => {
+            const celda = document.createElement('strong');
+            celda.textContent = d;
+            cuadricula.appendChild(celda);
+        });
+
+    const inicio =
+        (new Date(año, mes, 1).getDay() + 6) % 7;
+
+    const cantidad =
+        new Date(año, mes + 1, 0).getDate();
+
+    for (let i = 0; i < inicio; i++) {
+        cuadricula.appendChild(
+            document.createElement('div')
+        );
+    }
+
+    for (let d = 1; d <= cantidad; d++) {
+        const fecha = fechaLocal(
+            new Date(año, mes, d)
+        );
+
+        const minutos = sesiones[fecha] || 0;
+        const celda = document.createElement('div');
+
+        celda.className = 'dia';
+
+        if (minutos >= 60) {
+            celda.classList.add('intenso');
+        } else if (minutos >= 45) {
+            celda.classList.add('intermedio');
+        } else if (minutos >= 30) {
+            celda.classList.add('estudiado');
+        }
+
+        if (fecha === fechaLocal()) {
+            celda.classList.add('hoy');
+        }
+
+        celda.textContent = d;
+
+        if (minutos > 0) {
+            const detalle = document.createElement('small');
+            detalle.textContent = minutos + ' min';
+            celda.appendChild(detalle);
+        }
+
+        cuadricula.appendChild(celda);
+    }
+
+    actualizarRachas();
+}
+
+/* NAVEGAR ENTRE MESES */
+
+$('mesAnterior').onclick = () => {
+    mesVisible = new Date(
+        mesVisible.getFullYear(),
+        mesVisible.getMonth() - 1, 1
+    );
+    actualizarCalendario();
+};
+
+$('mesSiguiente').onclick = () => {
+    mesVisible = new Date(
+        mesVisible.getFullYear(),
+        mesVisible.getMonth() + 1, 1
+    );
+    actualizarCalendario();
+};
+
+const renderAnterior = render;
+
+render = function() {
+    renderAnterior();
+    actualizarCalendario();
+};
+
+actualizarCalendario();
+
+window.addEventListener('focus', actualizarCalendario);</script></html>
